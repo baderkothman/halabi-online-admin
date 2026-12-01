@@ -46,6 +46,11 @@ jobs:
       - name: Show Tauri environment info
         run: bun run tauri info
 
+      - name: Check Sentry release configuration
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: test -n "$SENTRY_AUTH_TOKEN"
+
       # Every push to main ships a release: bump the patch version, commit
       # it, and tag it. If the commit already carries a version ahead of the
       # latest tag — i.e. someone ran `bun run release <version>` locally for
@@ -100,6 +105,10 @@ jobs:
           APPLE_SIGNING_IDENTITY: '-'
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_DSN: https://64f976aa82ced57eb3160708a599d3dc@o4512520984330240.ingest.de.sentry.io/4512521026273362
+          VITE_SENTRY_DSN: https://34998ba440a748d6577a3ba1966d4068@o4512520984330240.ingest.de.sentry.io/4512521026273361
+          VITE_SENTRY_RELEASE: ${{ steps.version.outputs.tag }}
         with:
           tagName: ${{ steps.version.outputs.tag }}
           releaseName: 'Halabi Online Admin ${{ steps.version.outputs.tag }}'
@@ -109,3 +118,12 @@ jobs:
           # downloads from the Release page. The updater silently can't work
           # without `app` in this list — the .dmg alone isn't update-enabled.
           args: --bundles app,dmg
+
+      - name: Upload native debug information
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: halabi-online
+          SENTRY_PROJECT: halabi-online-admin-native
+        run: |
+          test -n "$SENTRY_AUTH_TOKEN"
+          bunx sentry-cli debug-files upload --include-sources src-tauri/target/release
